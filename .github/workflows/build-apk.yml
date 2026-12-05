@@ -1,0 +1,41 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Pasang dependensi
+        run: npm install
+      - name: Salin pustaka PDF ke aplikasi
+        run: |
+          mkdir -p www/lib
+          cp node_modules/jspdf/dist/jspdf.umd.min.js www/lib/
+          cp node_modules/html2canvas/dist/html2canvas.min.js www/lib/
+      - name: Buat proyek Android
+        run: npx cap add android
+      - name: Buat ikon Android dari assets/
+        run: npx @capacitor/assets generate --android
+      - name: Sinkronkan aset web
+        run: npx cap sync android
+      - name: Build APK (debug, siap pasang)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IPS-Guru-SMP-apk
+          path: android/app/build/outputs/apk/debug/*.apk
